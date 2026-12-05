@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHOQ Frame Mini</title>
+<style>
+:root{
+  --bg:#080c14;--panel:#111a29;--panel2:#19263a;
+  --blue:#3987ff;--text:#f4f7fc;--muted:#91a0b5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:20px 25px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:30px;font-weight:900;letter-spacing:-2px}
+#clock{color:var(--muted);font-size:14px}
+main{max-width:1100px;margin:auto;padding:5px 22px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:17px}
+.card{background:var(--panel);border:1px solid #26364d;border-radius:19px;padding:19px;min-width:0}
+.sports{grid-row:span 2}
+.heading{font-size:17px;font-weight:bold;margin-bottom:16px}
+.game{background:var(--panel2);border-radius:12px;padding:12px;margin-bottom:9px}
+.game-top{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:8px;gap:8px}
+.team{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}
+.score{font-weight:bold}
+.weather-temp{font-size:39px;font-weight:bold;margin:7px 0}
+.muted{color:var(--muted);font-size:12px}
+select,input,button{font:inherit}
+button{cursor:pointer}
+.btn{background:var(--panel2);border:1px solid #34455f;color:white;border-radius:10px;padding:10px 14px}
+.primary{background:var(--blue);border-color:var(--blue)}
+.profile-area{display:flex;justify-content:flex-end;margin-top:17px}
+.profile-btn{border:1px solid #34455f;background:var(--panel);color:white;border-radius:30px;padding:11px 17px}
+footer{text-align:center;color:#56647a;font-size:10px;letter-spacing:1px;padding:25px}
+select{background:var(--panel2);color:white;border:1px solid #34455f;padding:9px;border-radius:9px;max-width:100%}
+.overlay{display:none;position:fixed;inset:0;background:#0009;z-index:5;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.popup{background:#111a29;border:1px solid #344b6b;border-radius:20px;width:min(420px,100%);max-height:85vh;overflow:auto;padding:20px;box-shadow:0 20px 80px #000b}
+.popup-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.popup-title{font-size:19px;font-weight:bold}
+.close{background:#26364d;border:0;color:white;border-radius:50%;width:32px;height:32px;font-size:18px}
+.menu-button{width:100%;text-align:left;padding:15px;margin:6px 0;background:var(--panel2);color:white;border:1px solid #30425b;border-radius:12px}
+.menu-button strong{display:block;margin-bottom:5px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #29394f}
+.setting:last-child{border:0}
+.setting label{font-size:13px;font-weight:bold}
+.setting input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue)}
+.setting input[type=range]{width:115px;accent-color:var(--blue)}
+.setting select{font-size:12px}
+.section-label{font-size:12px;color:#76aaff;font-weight:bold;margin-top:20px}
+#username{width:100%;background:var(--panel2);border:1px solid #34455f;border-radius:9px;color:white;padding:11px;margin-top:9px}
+@media(max-width:650px){
+  main{padding:5px 12px}
+  header{padding:16px}
+  .grid{grid-template-columns:1fr}
+  .sports{grid-row:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">SHOQ<span style="color:#3987ff">.</span></div>
+  <div id="clock">--:--</div>
+</header>
+
+<main>
+<div class="grid">
+  <div class="card sports">
+    <div class="heading">🏆 SPORTS CENTER</div>
+    <div id="sportsList">Loading scores...</div>
+  </div>
+
+  <div class="card">
+    <div class="heading">🌤️ WEATHER</div>
+    <div id="weather"><div class="muted">Loading local weather...</div></div>
+    <button class="btn" onclick="loadWeather()">↻ Refresh</button>
+  </div>
+
+  <div class="card">
+    <div class="heading">✦ YOUR INFORMATION</div>
+    <select id="infoChoice" onchange="changeInfo(this.value)">
+      <option value="notifications">Notifications</option>
+      <option value="email">Important emails</option>
+      <option value="calls">Missed calls</option>
+      <option value="calendar">Calendar</option>
+    </select>
+    <p class="muted" id="infoText">Connect a supported service to show information here.</p>
+  </div>
+</div>
+
+<div class="profile-area">
+  <button class="profile-btn" onclick="openPopup('profilePopup')">👤 Profile</button>
+</div>
+</main>
+
+<footer>SHOQ FRAME MINI · PROTOTYPE 003</footer>
+
+<!-- PROFILE POP-UP -->
+<div class="overlay" id="profilePopup" onclick="outsideClose(event,'profilePopup')">
+  <div class="popup">
+    <div class="popup-head">
+      <div class="popup-title">👤 Profile</div>
+      <button class="close" onclick="closePopup('profilePopup')">×</button>
+    </div>
+    <div class="muted">Your SHOQ device profile</div>
+    <label class="section-label" for="username">DISPLAY NAME</label>
+    <input id="username" maxlength="24" placeholder="Enter your name" onchange="saveProfile()">
+    <button class="menu-button" onclick="openPopup('settingsPopup')">
+      <strong>⚙️ Settings</strong>
+      <span class="muted">Customize your SHOQ Frame</span>
+    </button>
+    <button class="menu-button" onclick="openPopup('aboutPopup')">
+      <strong>ⓘ About SHOQ</strong>
+      <span class="muted">Device information and version</span>
+    </button>
+  </div>
+</div>
+
+<!-- SETTINGS POP-UP -->
+<div class="overlay" id="settingsPopup" onclick="outsideClose(event,'settingsPopup')">
+  <div class="popup">
+    <div class="popup-head">
+      <div class="popup-title">⚙️ Settings</div>
+      <button class="close" onclick="closePopup('settingsPopup')">×</button>
+    </div>
+
+    <div class="section-label">SPORTS DISPLAY</div>
+    <div id="sportSettings"></div>
+
+    <div class="section-label">WEATHER</div>
+    <div class="setting">
+      <label for="units">Temperature unit</label>
+      <select id="units" onchange="updateSetting('units',this.value);loadWeather()">
+        <option value="fahrenheit">Fahrenheit °F</option>
+        <option value="celsius">Celsius °C</option>
+      </select>
+    </div>
+
+    <div class="section-label">INFORMATION BUBBLE</div>
+    <div class="setting">
+      <label for="infoSetting">Display information</label>
+      <select id="infoSetting" onchange="changeInfo(this.value)">
+        <option value="notifications">Notifications</option>
+        <option value="email">Important emails</option>
+        <option value="calls">Missed calls</option>
+        <option value="calendar">Calendar</option>
+      </select>
+    </div>
+
+    <div class="section-label">DISPLAY</div>
+    <div class="setting">
+      <label for="brightness">Brightness</label>
+      <input id="brightness" type="range" min="50" max="100" value="100"
+       oninput="updateSetting('brightness',Number(this.value));applyBrightness()">
+    </div>
+
+    <div class="setting">
+      <label for="refresh">Score refresh</label>
+      <select id="refresh" onchange="updateSetting('refresh',Number(this.value));startRefresh()">
+        <option value="30">30 seconds</option>
+        <option value="60">1 minute</option>
+        <option value="120">2 minutes</option>
+      </select>
+    </div>
+
+    <button class="btn primary" style="width:100%;margin-top:18px"
+      onclick="closePopup('settingsPopup');closePopup('profilePopup')">Done</button>
+  </div>
+</div>
+
+<!-- ABOUT POP-UP -->
+<div class="overlay" id="aboutPopup" onclick="outsideClose(event,'aboutPopup')">
+  <div class="popup">
+    <div class="popup-head">
+      <div class="popup-title">ⓘ About SHOQ</div>
+      <button class="close" onclick="closePopup('aboutPopup')">×</button>
+    </div>
+    <h1>SHOQ<span style="color:#3987ff">.</span></h1>
+    <p>SHOQ Frame Mini</p>
+    <p class="muted">Prototype 003</p>
+    <p class="muted">Your world. At a glance.</p>
+  </div>
+</div>
+
+<script>
+const sports=[
+ {name:"NFL",emoji:"🏈",sport:"football",league:"nfl"},
+ {name:"College Football",emoji:"🏈",sport:"football",league:"college-football"},
+ {name:"NBA",emoji:"🏀",sport:"basketball",league:"nba"},
+ {name:"Men's College Basketball",emoji:"🏀",sport:"basketball",league:"mens-college-basketball"},
+ {name:"MLB",emoji:"⚾",sport:"baseball",league:"mlb"},
+ {name:"NHL",emoji:"🏒",sport:"hockey",league:"nhl"},
+ {name:"Premier League",emoji:"⚽",sport:"soccer",league:"eng.1"},
+ {name:"MLS",emoji:"⚽",sport:"soccer",league:"usa.1"}
+];
+
+const defaults={
+ enabled:sports.map(s=>s.name),
+ units:"fahrenheit",
+ info:"notifications",
+ brightness:100,
+ refresh:30,
+ username:""
+};
+
+let settings={...defaults};
+try{
+ const stored=JSON.parse(localStorage.getItem("shoqMiniSettings"));
+ if(stored)settings={...defaults,...stored};
+}catch(e){}
+
+function save(){
+ localStorage.setItem("shoqMiniSettings",JSON.stringify(settings));
+}
+
+function updateSetting(key,value){
+ settings[key]=value;
+ save();
+}
+
+function openPopup(id){
+ document.getElementById(id).classList.add("open");
+}
+function closePopup(id){
+ document.getElementById(id).classList.remove("open");
+}
+function outsideClose(event,id){
+ if(event.target.id===id)closePopup(id);
+}
+
+function saveProfile(){
+ settings.username=document.getElementById("username").value.trim();
+ save();
+}
+
+function changeInfo(value){
+ settings.info=value;
+ document.getElementById("infoChoice").value=value;
+ document.getElementById("infoSetting").value=value;
+ const messages={
+  notifications:"Notifications will appear here when a supported connection is added.",
+  email:"Connect an email service to display important messages here.",
+  calls:"Missed calls require a compatible phone connection or companion app.",
+  calendar:"Connect a calendar service to display upcoming events here."
+ };
+ document.getElementById("infoText").textContent=messages[value];
+ save();
+}
+
+function renderSportSettings(){
+ const holder=document.getElementById("sportSettings");
+ holder.innerHTML="";
+ sports.forEach(s=>{
+  const row=document.createElement("div");
+  row.className="setting";
+  const label=document.createElement("label");
+  label.textContent=s.emoji+" "+s.name;
+  const check=document.createElement("input");
+  check.type="checkbox";
+  check.checked=settings.enabled.includes(s.name);
+  check.addEventListener("change",()=>{
+   if(check.checked)settings.enabled.push(s.name);
+   else settings.enabled=settings.enabled.filter(x=>x!==s.name);
+   save();
+   loadSports();
+  });
+  row.append(label,check);
+  holder.appendChild(row);
+ });
+}
+
+function applyBrightness(){
+ document.body.style.filter=`brightness(${settings.brightness/100})`;
+}
+
+function updateClock(){
+ document.getElementById("clock").textContent=
+ new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+}
+setInterval(updateClock,1000);
+updateClock();
+
+async function loadSports(){
+ const holder=document.getElementById("sportsList");
+ holder.innerHTML="";
+ const enabled=sports.filter(s=>settings.enabled.includes(s.name));
+ if(!enabled.length){
+  holder.textContent="No sports selected. Open Profile → Settings.";
+  return;
+ }
+
+ for(const s of enabled){
+  const group=document.createElement("div");
+  const title=document.createElement("div");
+  title.style.cssText="font-weight:bold;margin:14px 0 8px";
+  title.textContent=s.emoji+" "+s.name;
+  group.appendChild(title);
+  holder.appendChild(group);
+  try{
+   const date=new Date().toLocaleDateString("en-CA").replaceAll("-","");
+   const url=`https://site.api.espn.com/apis/site/v2/sports/${s.sport}/${s.league}/scoreboard?dates=${date}`;
+   const response=await fetch(url);
+   if(!response.ok)throw Error("Unavailable");
+   const data=await response.json();
+   if(!data.events?.length){
+    const empty=document.createElement("div");
+    empty.className="muted";
+    empty.textContent="No games scheduled today";
+    group.appendChild(empty);
+    continue;
+   }
+   data.events.slice(0,5).forEach(event=>{
+    const comp=event.competitions?.[0];
+    const status=comp?.status;
+    const state=status?.type;
+    const game=document.createElement("div");
+    game.className="game";
+    const top=document.createElement("div");
+    top.className="game-top";
+    let statusText;
+    if(state?.completed)statusText="FINAL";
+    else if(state?.state==="in")statusText="🔴 LIVE";
+    else statusText=new Date(event.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    const detail=state?.state==="in"?
+      (status.displayClock||"")+(status.period?" · Period "+status.period:""):"";
+    top.textContent=statusText+"   "+detail;
+    game.appendChild(top);
+    (comp?.competitors||[]).forEach(team=>{
+     const line=document.createElement("div");
+     line.className="team";
+     const name=document.createElement("span");
+     name.textContent=team.team?.displayName||"Team";
+     const score=document.createElement("span");
+     score.className="score";
+     score.textContent=team.score??"—";
+     line.append(name,score);
+     game.appendChild(line);
+    });
+    group.appendChild(game);
+   });
+  }catch(e){
+   const error=document.createElement("div");
+   error.className="muted";
+   error.textContent="Scores currently unavailable";
+   group.appendChild(error);
+  }
+ }
+}
+
+async function loadWeather(){
+ const box=document.getElementById("weather");
+ box.textContent="Loading weather...";
+ if(!navigator.geolocation){
+  box.textContent="Location not supported.";
+  return;
+ }
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  try{
+   const unit=settings.units==="celsius"?"celsius":"fahrenheit";
+   const symbol=unit==="celsius"?"°C":"°F";
+   const url=`https://api.open-meteo.com/v1/forecast?latitude=${pos.coords.latitude}&longitude=${pos.coords.longitude}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${unit}&timezone=auto`;
+   const res=await fetch(url);
+   if(!res.ok)throw Error("Weather unavailable");
+   const data=await res.json();
+   const c=data.current,d=data.daily;
+   const descriptions={0:"Clear sky",1:"Mainly clear",2:"Partly cloudy",3:"Cloudy",45:"Foggy",48:"Foggy",51:"Drizzle",61:"Rain",63:"Rain",65:"Heavy rain",71:"Snow",80:"Rain showers",95:"Thunderstorm"};
+   const code=c.weather_code;
+  const icon=code===0?"☀":code>=95?"⛈":code>=71?"❄":code>=61?"🌧":code>=45?"☁":"☁";
+   box.innerHTML=`
+    <div style="font-size:30px">${icon}</div>
+    <div class="weather-temp">${Math.round(c.temperature_2m)}${symbol}</div>
+    <div>${descriptions[code]||"Current conditions"}</div>
+    <p class="muted">Feels like ${Math.round(c.apparent_temperature)}${symbol}</p>
+    <p class="muted">H: ${Math.round(d.temperature_2m_max[0])}${symbol}
+    &nbsp; L: ${Math.round(d.temperature_2m_min[0])}${symbol}</p>`;
+  }catch(e){box.textContent="Weather could not load."}
+ },()=>{box.textContent="Allow location access to see local weather."});
+}
+
+function startRefresh(){
+  if (refreshTimer) {
+    clearInterval(refreshTimer);
+  }
+
+  refreshTimer = setInterval(() => {
+    refreshSports(true);
+  }, settings.refresh);
+}
+
+
+document.getElementById("units").value=settings.units;
+document.getElementById("infoChoice").value=settings.info;
+document.getElementById("infoSetting").value=settings.info;
+document.getElementById("brightness").value=settings.brightness;
+document.getElementById("refresh").value=settings.refresh;
+document.getElementById("username").value=settings.username;
+changeInfo(settings.info);
+renderSportSettings();
+applyBrightness();
+loadSports();
+loadWeather();
+startRefresh();
+</script>
+</body>
+</html>
